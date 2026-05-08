@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Unread Message</title>
+
+  <!-- FONT -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+
+  <style>
+
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      scroll-behavior:smooth;
+    }
+
+    body{
+      width:100%;
+      height:100vh;
+      overflow:hidden;
+      background:#0f1117;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      font-family:'Cormorant Garamond', serif;
+      color:white;
+    }
+
+    /* BACKGROUND */
+
+    .background-glow{
+      position:absolute;
+      width:500px;
+      height:500px;
+      background:rgba(255,255,255,0.04);
+      border-radius:50%;
+      filter:blur(80px);
+    }
+
+    /* STARS */
+
+    .stars{
+      position:absolute;
+      width:100%;
+      height:100%;
+      overflow:hidden;
+      z-index:-1;
+    }
+
+    .star{
+      position:absolute;
+      width:2px;
+      height:2px;
+      background:white;
+      border-radius:50%;
+      opacity:0.4;
+      animation:float 6s infinite ease-in-out;
+    }
+
+    @keyframes float{
+      0%{
+        transform:translateY(0px);
+        opacity:0.2;
+      }
+
+      50%{
+        transform:translateY(-10px);
+        opacity:0.8;
+      }
+
+      100%{
+        transform:translateY(0px);
+        opacity:0.2;
+      }
+    }
+
+    /* CONTAINER */
+
+    .container{
+      position:relative;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:20px;
+      z-index:2;
+    }
+
+    .hint{
+      letter-spacing:3px;
+      font-size:14px;
+      opacity:0.7;
+    }
+
+    /* ENVELOPE */
+
+    .envelope-wrapper{
+      position:relative;
+      cursor:pointer;
+      transition:all 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .envelope-wrapper:hover{
+      transform:translateY(-5px);
+    }
+
+    .envelope{
+      position:relative;
+      width:320px;
+      height:220px;
+      background:#d8c4a8;
+      border-radius:10px;
+      overflow:hidden;
+      box-shadow:0 10px 40px rgba(0,0,0,0.4);
+    }
+
+    /* FLAP */
+
+    .flap{
+      position:absolute;
+      top:0;
+      width:100%;
+      height:100%;
+      background:#c7b093;
+      clip-path:polygon(0 0, 50% 55%, 100% 0);
+      transform-origin:top;
+      transition:all 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index:4;
+    }
+
+    /* LETTER */
+
+    .letter{
+      position:absolute;
+      width:90%;
+      height:92%;
+      background:#fffdf8;
+      left:5%;
+      top:5%;
+      border-radius:6px;
+      color:#222;
+      overflow:hidden;
+      transform:translateY(120%);
+      transition:all 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index:2;
+      box-shadow:0 5px 20px rgba(0,0,0,0.15);
+    }
+
+    /* PREVIEW */
+
+    .preview{
+      width:100%;
+      height:100%;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      font-size:24px;
+      color:#444;
+      letter-spacing:1px;
+      cursor:pointer;
+      transition:0.3s;
+    }
+
+    .preview:hover{
+      opacity:0.7;
+    }
+
+    /* CONTENT */
+
+    .full-content{
+      display:none;
+      width:100%;
+      height:100%;
+      overflow:auto;
+      padding:50px;
+    }
+
+    .full-content h1{
+      font-family:'Dancing Script', cursive;
+      font-size:42px;
+      margin-bottom:20px;
+      color:#111;
+      opacity:0;
+      animation:fadeIn 2s forwards;
+    }
+
+    .full-content p{
+      line-height:1.8;
+      font-size:20px;
+      margin-bottom:18px;
+      opacity:0;
+      animation:fadeIn 1.5s forwards;
+    }
+
+    .full-content p:nth-child(2){ animation-delay:0.2s; }
+    .full-content p:nth-child(3){ animation-delay:0.4s; }
+    .full-content p:nth-child(4){ animation-delay:0.6s; }
+    .full-content p:nth-child(5){ animation-delay:0.8s; }
+    .full-content p:nth-child(6){ animation-delay:1s; }
+
+    @keyframes fadeIn{
+      from{
+        opacity:0;
+        transform:translateY(10px);
+      }
+
+      to{
+        opacity:1;
+        transform:translateY(0);
+      }
+    }
+
+    /* OPEN */
+
+    .open .flap{
+      transform:rotateX(180deg);
+    }
+
+    .open .letter{
+      transform:translateY(-10%);
+    }
+
+    /* FULLSCREEN */
+
+    .letter.fullscreen{
+      position:fixed;
+      width:92vw;
+      height:92vh;
+      top:50%;
+      left:50%;
+      transform:translate(-50%, -50%);
+      z-index:999;
+      border-radius:12px;
+      animation:zoomPaper 1s ease;
+      box-shadow:0 0 80px rgba(0,0,0,0.5);
+    }
+
+    .letter.fullscreen::before{
+      content:'';
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,0.6);
+      backdrop-filter:blur(6px);
+      z-index:-1;
+    }
+
+    .letter.fullscreen .preview{
+      display:none;
+    }
+
+    .letter.fullscreen .full-content{
+      display:block;
+    }
+
+    @keyframes zoomPaper{
+
+      from{
+        transform:translate(-50%, -50%) scale(0.7);
+        opacity:0;
+      }
+
+      to{
+        transform:translate(-50%, -50%) scale(1);
+        opacity:1;
+      }
+
+    }
+
+    /* ENDING */
+
+    .ending{
+      margin-top:80px;
+      text-align:center;
+      font-size:22px;
+      opacity:0.6;
+      font-style:italic;
+      padding-bottom:80px;
+    }
+
+    /* FOOTER */
+
+    .footer{
+      margin-top:10px;
+      font-size:14px;
+      opacity:0.5;
+      letter-spacing:2px;
+    }
+
+    /* SCROLL */
+
+    .full-content::-webkit-scrollbar{
+      width:4px;
+    }
+
+    .full-content::-webkit-scrollbar-thumb{
+      background:#bbb;
+      border-radius:10px;
+    }
+
+    /* MOBILE */
+
+    @media(max-width:600px){
+
+      .envelope{
+        width:280px;
+        height:200px;
+      }
+
+      .full-content{
+        padding:25px;
+      }
+
+      .full-content p{
+        font-size:17px;
+      }
+
+      .full-content h1{
+        font-size:34px;
+      }
+
+      .ending{
+        font-size:18px;
+      }
+
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- STARS -->
+  <div class="stars">
+
+    <div class="star" style="top:10%; left:20%;"></div>
+    <div class="star" style="top:30%; left:70%;"></div>
+    <div class="star" style="top:50%; left:40%;"></div>
+    <div class="star" style="top:80%; left:60%;"></div>
+    <div class="star" style="top:20%; left:85%;"></div>
+    <div class="star" style="top:70%; left:15%;"></div>
+
+  </div>
+
+  <div class="background-glow"></div>
+
+  <div class="container">
+
+    <div class="hint">1 UNREAD MESSAGE</div>
+
+    <div class="envelope-wrapper" id="openBtn">
+
+      <div class="envelope">
+
+        <div class="flap"></div>
+
+        <div class="letter" id="letter">
+
+          <!-- PREVIEW -->
+          <div class="preview">
+            click to read
+          </div>
+
+          <!-- FULL CONTENT -->
+          <div class="full-content">
+
+            <h1>for bunga meidyana</h1>
+
+            <p>
+              sebenernya dari awal ketemu aku udah suka sama kamu.
+            </p>
+
+            <p>
+              dan semua hal kecil waktu itu masih aku inget.
+              jalan-jalan di UI, ke lebak bulus, makan bareng.
+              mungkin keliatannya biasa aja,
+              tapi buat aku itu salah satu memori terbaik.
+            </p>
+
+            <p>
+              waktu itu aku sempet pengen ngejar kamu,
+              pengen lebih deket juga.
+            </p>
+
+            <p>
+              tapi aku malah banyak bimbang.
+              aku ngerasa komunikasi kita ga terlalu lancar,
+              dan akhirnya aku mundur pelan-pelan.
+            </p>
+
+            <p>
+              padahal kalau dipikir sekarang,
+              mungkin salahnya ada di aku.
+            </p>
+
+            <p>
+              bukannya berusaha ngejar,
+              aku malah milih sesuatu yang sementara.
+            </p>
+
+            <p>
+              dan pas tau sekarang kamu lagi deket sama orang lain,
+              aku baru sadar kalau ternyata aku nyesel.
+            </p>
+
+            <p>
+              semua keputusan ada di kamu.
+            </p>
+
+            <p>
+              aku bikin website ini cuma karena ada satu perasaan
+              yang dari dulu masih ganjal dan belum sempet aku selesaiin.
+            </p>
+
+            <p>
+              jujur, aku juga ga berharap lebih.
+              apalagi sekarang kamu udah deket sama orang lain.
+            </p>
+
+            <p>
+              tapi setidaknya sekarang aku udah ngomong semuanya.
+            </p>
+
+            <p>
+              dan kalau pun jawaban kamu bukan yang aku harapin,
+              aku harap setelah ini kita ga jadi asing.
+            </p>
+
+            <p>
+              aku masih pengen kenal kamu sebagai teman dekat,
+              atau bahkan sahabat,
+              seperti sebelumnya.
+            </p>
+
+            <div class="ending">
+              setidaknya sekarang perasaan ini udah sampai.
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+  </div>
+
+  <!-- MUSIC -->
+  <audio id="bgMusic" loop>
+    <source src="taylor-swift-message-in-a-bottle-taylor-versions-lirik-terjemahan-320-kb_p0jMOmdh.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+
+    const openBtn = document.getElementById("openBtn");
+    const letter = document.getElementById("letter");
+    const music = document.getElementById("bgMusic");
+
+    let opened = false;
+
+    // OPEN ENVELOPE
+
+    openBtn.addEventListener("click", () => {
+
+      if(!opened){
+
+        openBtn.classList.add("open");
+
+        // MUSIC START
+        music.volume = 0.4;
+        music.play();
+
+        opened = true;
+
+      }
+
+    });
+
+    // OPEN FULL LETTER
+
+    letter.addEventListener("click", (e) => {
+
+      if(opened){
+
+        e.stopPropagation();
+
+        letter.classList.add("fullscreen");
+
+      }
+
+    });
+
+  </script>
+
+</body>
+</html>
